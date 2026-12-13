@@ -90,3 +90,6 @@ class RetrievalResult:
 class ChatTurn:
     role: str
     content: str
+    # For assistant turns: how the reply was produced ("direct" or "retrieve"), from its
+    # stored trace. None for user turns and for replies stored before routing existed.
+    route: str | None = None

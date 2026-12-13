@@ -256,10 +256,11 @@ dashboard playground and the built-in test bot.
 short reactions skip retrieval: `understand` is followed by `direct`, the model writes a one- or
 two-sentence reply from the persona alone, no sources are attached, `done` reports
 `confidence: null`, and nothing is logged as a knowledge gap. Phrase rules in English, Chinese and
-Japanese decide for free; a short message the rules don't recognise gets one tiny model check
-(`QUERY_ROUTING_MODEL_CHECK`). Every uncertain case — longer messages, anything with a question,
-digits or a link, replies to a question the assistant asked, and model errors or timeouts — retrieves
-as usual. The trace records the decision in `route` and `route_method`.
+Japanese (greetings, thanks, goodbyes and common reactions such as "wow" or "哈哈") decide for free;
+a short message the rules don't recognise gets one tiny model check (`QUERY_ROUTING_MODEL_CHECK`).
+Every uncertain case — longer messages, anything with a question, digits or a link, replies to a
+question asked in a searched answer (such as a clarifying question), and model errors or timeouts —
+retrieves as usual. The trace records the decision in `route` and `route_method`.
 
 The loop is deliberately bounded today: one rewrite, one retrieval round, one decision. Multi-round
 retrieval and tool use are on the [roadmap](#roadmap-agentic-retrieval); the event protocol is already

@@ -126,7 +126,14 @@ async def _load_history(session: AsyncSession, conversation_id: str) -> list[Cha
     )
     rows = list(result.scalars().all())
     rows.reverse()
-    return [ChatTurn(role=row.role, content=row.content) for row in rows]
+    return [
+        ChatTurn(
+            role=row.role,
+            content=row.content,
+            route=(row.retrieval_trace or {}).get("route") if row.role == "assistant" else None,
+        )
+        for row in rows
+    ]
 
 
 @router.post("/chat")

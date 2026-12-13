@@ -73,6 +73,15 @@ PHRASES: dict[str, frozenset[str]] = {
             "さようなら", "またね", "じゃあね", "おやすみ", "おやすみなさい",
         }
     ),
+    "reaction": frozenset(
+        {
+            "wow", "oh", "ooh", "oh wow", "ah", "aha", "lol", "lmao", "haha", "hahaha", "omg",
+            "nice", "cool", "awesome", "great", "amazing", "damn", "oh no",
+            "哇", "哇塞", "耶", "耶耶", "哈", "哈哈", "嘿嘿", "讚", "好讚", "好棒", "太棒了",
+            "太好了", "酷", "原來如此", "原来如此", "天啊", "天哪",
+            "すごい", "わあ", "へえ", "なるほど", "やった", "おお",
+        }
+    ),
 }
 
 # Short replies that may answer a clarifying question the assistant asked, so they keep
@@ -123,11 +132,23 @@ def _phrase_intent(normalized: str) -> str | None:
     return None
 
 
-def _last_assistant_turn(history: Sequence[ChatTurn]) -> str | None:
+def _last_assistant_turn(history: Sequence[ChatTurn]) -> ChatTurn | None:
     for turn in reversed(history):
         if turn.role == "assistant":
-            return turn.content.strip()
+            return turn
     return None
+
+
+def _asked_a_question(turn: ChatTurn | None) -> bool:
+    """The assistant's last reply asked something the visitor may now be answering.
+
+    A direct reply to small talk usually ends with an invitation ("What can I help you
+    with?"), so it doesn't count: otherwise every reaction after a greeting would retrieve.
+    Replies stored before routing existed have no route and count, the safe default.
+    """
+    if turn is None or turn.route == "direct":
+        return False
+    return turn.content.rstrip().endswith(("?", "？"))
 
 
 MODEL_CHECK_PROMPT = """You decide whether a chat message sent to an organisation's assistant
@@ -153,9 +174,9 @@ async def _model_check(
     """True only when the model answers exactly DIRECT; every failure means retrieve."""
     previous = _last_assistant_turn(history)
     prompt = ""
-    if previous:
+    if previous is not None and previous.content.strip():
         prompt += (
-            f"<previous_assistant_message>\n{_quoted(previous)}\n"
+            f"<previous_assistant_message>\n{_quoted(previous.content.strip())}\n"
             "</previous_assistant_message>\n\n"
         )
     prompt += f"<message>\n{_quoted(question)}\n</message>"
@@ -190,8 +211,7 @@ async def route_message(
         return RETRIEVE
     # A reply to a question the assistant asked (e.g. a tapped clarifying option) is not
     # small talk, whatever it looks like.
-    previous = _last_assistant_turn(history)
-    if previous and previous.rstrip().endswith(("?", "？")):
+    if _asked_a_question(_last_assistant_turn(history)):
         return RETRIEVE
 
     if await _model_check(chat_model, question, history):

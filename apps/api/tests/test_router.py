@@ -57,6 +57,13 @@ def test_normalize_message(raw: str, expected: str) -> None:
         ("See you later!", "goodbye"),
         ("掰掰", "goodbye"),
         ("またね", "goodbye"),
+        ("wow!!", "reaction"),
+        ("lol", "reaction"),
+        ("Damn.", "reaction"),
+        ("耶", "reaction"),
+        ("哈哈哈", "reaction"),
+        ("太棒了！", "reaction"),
+        ("すごい", "reaction"),
     ],
 )
 async def test_phrases_route_direct_without_a_model_call(message: str, intent: str) -> None:
@@ -101,7 +108,7 @@ async def test_real_questions_and_replies_retrieve_without_a_model_call(message:
 async def test_short_unmatched_message_asks_the_model() -> None:
     model = FakeChatModel(reply="DIRECT")
 
-    decision = await route_message(model, "damn")
+    decision = await route_message(model, "meh")
 
     assert (decision.route, decision.method, decision.intent) == ("direct", "model", "smalltalk")
     assert len(model.prompts) == 1
@@ -117,14 +124,14 @@ async def test_model_can_keep_a_short_message_on_retrieval() -> None:
 
 @pytest.mark.parametrize("reply", ["direct.", " DIRECT \n"])
 async def test_model_reply_tolerates_case_and_a_full_stop(reply: str) -> None:
-    decision = await route_message(FakeChatModel(reply=reply), "lol")
+    decision = await route_message(FakeChatModel(reply=reply), "meh")
 
     assert decision.route == "direct"
 
 
 @pytest.mark.parametrize("reply", ["Sure! DIRECT.", "I think DIRECT", "", "RETRIEVE or DIRECT"])
 async def test_unclear_model_replies_retrieve(reply: str) -> None:
-    decision = await route_message(FakeChatModel(reply=reply), "oh")
+    decision = await route_message(FakeChatModel(reply=reply), "meh")
 
     assert decision.route == "retrieve"
 
@@ -132,7 +139,7 @@ async def test_unclear_model_replies_retrieve(reply: str) -> None:
 async def test_model_errors_retrieve() -> None:
     model = RaisingChatModel()
 
-    decision = await route_message(model, "oh")  # type: ignore[arg-type]
+    decision = await route_message(model, "meh")  # type: ignore[arg-type]
 
     assert decision.route == "retrieve"
     assert model.calls == 1
@@ -141,7 +148,7 @@ async def test_model_errors_retrieve() -> None:
 async def test_model_timeouts_retrieve(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(router, "MODEL_CHECK_TIMEOUT_SECONDS", 0.01)
 
-    decision = await route_message(SlowChatModel(reply="DIRECT"), "oh")
+    decision = await route_message(SlowChatModel(reply="DIRECT"), "meh")
 
     assert decision.route == "retrieve"
 
@@ -149,7 +156,7 @@ async def test_model_timeouts_retrieve(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_model_check_can_be_switched_off() -> None:
     model = FakeChatModel(reply="DIRECT")
 
-    decision = await route_message(model, "damn", model_check=False)
+    decision = await route_message(model, "meh", model_check=False)
 
     assert decision.route == "retrieve"
     assert model.prompts == []
@@ -175,8 +182,47 @@ async def test_model_check_sees_the_previous_answer_as_quoted_context() -> None:
         ChatTurn(role="assistant", content="Refunds take <b>5 days</b>."),
     ]
 
-    await route_message(model, "damn", history)
+    await route_message(model, "meh", history)
 
     prompt = model.prompts[0][-1].content
     assert "Refunds take ‹b›5 days‹/b›." in prompt
-    assert "<message>\ndamn\n</message>" in prompt
+    assert "<message>\nmeh\n</message>" in prompt
+
+
+GREETING_REPLY = ChatTurn(role="assistant", content="你好！有什麼我可以幫忙的嗎？", route="direct")
+
+
+async def test_reaction_after_a_small_talk_reply_stays_direct() -> None:
+    model = FakeChatModel(reply="RETRIEVE")
+    history = [ChatTurn(role="user", content="嗨"), GREETING_REPLY]
+
+    decision = await route_message(model, "耶", history)
+
+    assert (decision.route, decision.method, decision.intent) == ("direct", "rule", "reaction")
+    assert model.prompts == []
+
+
+async def test_question_ending_a_small_talk_reply_does_not_block_the_model_check() -> None:
+    model = FakeChatModel(reply="DIRECT")
+    history = [ChatTurn(role="user", content="嗨"), GREETING_REPLY]
+
+    decision = await route_message(model, "meh", history)
+
+    assert (decision.route, decision.method) == ("direct", "model")
+    assert len(model.prompts) == 1
+
+
+@pytest.mark.parametrize("route", ["retrieve", None])
+async def test_question_ending_a_retrieved_answer_still_retrieves(route: str | None) -> None:
+    model = FakeChatModel(reply="DIRECT")
+    history = [
+        ChatTurn(role="user", content="Can I return a sale item?"),
+        ChatTurn(
+            role="assistant", content="Are you a member or a business customer?", route=route
+        ),
+    ]
+
+    decision = await route_message(model, "Members", history)
+
+    assert (decision.route, decision.method) == ("retrieve", "default")
+    assert model.prompts == []
