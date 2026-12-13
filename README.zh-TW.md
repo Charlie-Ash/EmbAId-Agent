@@ -215,8 +215,9 @@ sequenceDiagram
 | 階段 | 何時送出 | 附帶欄位 |
 | --- | --- | --- |
 | `understand` | Agent 開始處理問題 | — |
-| `search` | 改寫後的查詢送入混合檢索 | `query` |
-| `rerank` | 融合後的候選段落正在重新排序 | `candidates` |
+| `search` | 改寫後的查詢送入混合檢索 | `query`、`round`（僅重試輪） |
+| `rerank` | 融合後的候選段落正在重新排序 | `candidates`、`round`（僅重試輪） |
+| `retry` | 已開啟自適應檢索、證據低於門檻且還有剩餘輪數，Agent 用重新改寫的查詢再搜尋一次 | `round`、`confidence`、`threshold` |
 | `compose` | 證據通過門檻，正在撰寫回答 | `sources`、`confidence` |
 | `abstain` | 證據未通過門檻 | `confidence`、`threshold` |
 
@@ -224,7 +225,15 @@ Widget 會把這些事件轉成即時的「思考中」面板：每個階段以�
 回答開始時面板會收合成「已思考 2.4 秒」，訪客也可以再展開。因為步驟來自伺服器，而不是預錄的動畫，
 訪客看到的就是 Agent 實際做的事。儀表板的對話測試與內建測試機器人也會顯示相同的步驟。
 
-目前的推理迴圈刻意保持有界：一次改寫、一輪檢索、一次決策。多輪檢索與工具調用在
+**自適應檢索（選用）。** 設定 `ADAPTIVE_RETRIEVAL_ENABLED=true` 後，最佳段落低於信心門檻的問題不會立刻被婉拒，
+而是再多一輪：聊天模型寫出一個不同的搜尋查詢（認為沒有更好的查詢時回覆 `NONE`），Agent 再檢索一次，把新的候選段落
+與先前的合併，再分別以「訪客的問題」與「改寫後的查詢」各重新排序一次。段落只有在對訪客問題的分數仍達門檻一半以上時，
+才能採用它對改寫查詢的分數（用來救回措辭不佳的問題），因此偏題的查詢無法把不相關的段落帶過門檻。是否再跑一輪由程式決定，不由模型決定：
+只有在證據仍低於門檻、且已跑的輪數少於 `MAX_RETRIEVAL_ROUNDS`（預設 2，最多 3，包含第一輪）時才會繼續。第一輪
+就通過門檻的問題不會多花成本；最後一輪仍低於門檻的問題會被婉拒，並只記錄一次知識缺口。每個額外的輪次都會串流
+`retry`、`search` 與 `rerank` 階段，Trace 也會在 `rounds` 列出每一輪。
+
+推理迴圈刻意保持有界：一次改寫、一輪檢索（開啟自適應檢索時為有上限的幾輪）、一次決策。開放式的多輪思考與工具調用在
 [研發路線](#研發路線agentic-檢索)上；事件協定已經為此設計好，用戶端會渲染任何送達的階段。
 
 ### 串流回應格式
@@ -768,6 +777,8 @@ LANDING_DASHBOARD_URL=https://app.example.com node apps/landing/build.mjs
 | `RETRIEVAL_CANDIDATES` | 融合前從每個後端取回的候選數。越高召回越好，成本也越高。 |
 | `RETRIEVAL_TOP_K` | 重排序後交給模型的段落數。 |
 | `CONFIDENCE_THRESHOLD` | 拒答門檻的全域預設值，可在每個專案覆寫。 |
+| `ADAPTIVE_RETRIEVAL_ENABLED` | 第一輪低於門檻時，先用模型改寫的查詢再檢索一次，再決定是否婉拒。預設關閉，詳見[Agent 推理流程](#agent-推理流程)。 |
+| `MAX_RETRIEVAL_ROUNDS` | 開啟自適應檢索時每個問題的檢索輪數上限，包含第一輪（預設 2，最多 3）。每多一輪要多一次小型模型呼叫、一次嵌入、一次搜尋與一次重排序。 |
 | `RERANK_ENABLED` | Cross-encoder 重排序。需要 `rerank` 選用功能，沒有安裝時會略過。 |
 | `RERANK_MODEL` | 重排序使用的 Cross-encoder（預設為多語模型）。 |
 | `RERANK_PROVIDER` | `local`（上面的 Cross-encoder），或用 `cohere`／`jina` 的託管重排序 API，搭配 `COHERE_API_KEY`／`JINA_API_KEY`。託管版不用額外安裝，但每次提問的候選段落都會送到該服務。 |
