@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 1536
 
     rerank_enabled: bool = True
+    # Drop reranked passages scoring below this before prompting and citing; the best passage
+    # is always kept so the confidence gate still decides. 0 keeps every passage.
+    rerank_min_score: float = 0.0
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     # local: the cross-encoder above (needs the rerank extra); cohere / jina: hosted APIs
     rerank_provider: Literal["local", "cohere", "jina"] = "local"
