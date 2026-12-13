@@ -287,6 +287,27 @@ async def test_refusal_does_not_call_the_model(
     assert stub_providers.prompts == []
 
 
+async def test_chat_stores_the_generation_time_in_the_trace(
+    authed_client: AsyncClient, backend: FakeSearchBackend, stub_providers: FakeChatModel
+) -> None:
+    project_id, raw_key = await _project_with_key(authed_client)
+    await _seed_chunk(backend, authed_client, project_id)
+
+    response = await authed_client.post(
+        "/v1/chat", json={"message": "退貨要幾天？"}, headers={"X-API-Key": raw_key}
+    )
+    message_id = dict(parse_sse(response.text))["conversation"]["message_id"]
+
+    from src.db.models import Message
+    from src.db.session import session_scope
+
+    async with session_scope() as session:
+        stored = await session.get(Message, message_id)
+
+    assert stored is not None
+    assert "generate" in stored.retrieval_trace["timings_ms"]
+
+
 async def test_disabled_document_is_excluded_from_retrieval(
     authed_client: AsyncClient, backend: FakeSearchBackend, stub_providers: FakeChatModel
 ) -> None:
