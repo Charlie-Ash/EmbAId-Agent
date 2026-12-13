@@ -50,6 +50,8 @@ class RetrievalTrace:
     answered: bool = True
     refusal_reason: str | None = None
     timings_ms: dict[str, float] = field(default_factory=dict)
+    # One entry per retrieval round when adaptive retrieval is on; empty otherwise.
+    rounds: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -66,6 +68,7 @@ class RetrievalTrace:
             "answered": self.answered,
             "refusal_reason": self.refusal_reason,
             "timings_ms": self.timings_ms,
+            "rounds": self.rounds,
         }
 
 

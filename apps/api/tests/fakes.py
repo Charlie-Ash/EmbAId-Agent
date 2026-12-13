@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Sequence
 from typing import Any
 
 from langchain_core.embeddings import Embeddings
@@ -55,6 +55,8 @@ class FakeSearchBackend:
         self.chunks: dict[str, IndexedChunk] = {}
         self.vector_results: list[SearchHit] | None = None
         self.lexical_results: list[SearchHit] | None = None
+        # Lexical results that depend on the (tokenized) query text.
+        self.lexical_for: Callable[[str], list[SearchHit]] | None = None
 
     async def upsert(self, chunks: list[IndexedChunk]) -> None:
         for chunk in chunks:
@@ -95,6 +97,8 @@ class FakeSearchBackend:
         return self._scored(project_id, limit)
 
     async def lexical_search(self, project_id: str, query: str, limit: int) -> list[SearchHit]:
+        if self.lexical_for is not None:
+            return self.lexical_for(query)
         if self.lexical_results is not None:
             return self.lexical_results
         return self._scored(project_id, limit)

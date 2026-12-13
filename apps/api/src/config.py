@@ -87,6 +87,10 @@ class Settings(BaseSettings):
     retrieval_candidates: int = 30
     retrieval_top_k: int = 6
     confidence_threshold: float = 0.35
+    # When the first retrieval round is below the confidence threshold, let the chat model
+    # write a different search query and retrieve again. Rounds include the first (max 3).
+    adaptive_retrieval_enabled: bool = False
+    max_retrieval_rounds: int = 2
     contextual_embedding_enabled: bool = True
     document_staleness_days: int = 180
 
