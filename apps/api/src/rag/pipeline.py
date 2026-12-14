@@ -62,6 +62,10 @@ class PreparedAnswer:
     messages: list[BaseMessage] | None = None
     answer: str | None = None
     confidence: float = 0.0
+    # Token usage reported by the chat model while streaming the answer; zero when no model
+    # call was made (cache hit or refusal) or the provider reported none.
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
     @property
     def needs_model(self) -> bool:
@@ -192,6 +196,17 @@ async def stream_answer(runtime: RagRuntime, prepared: PreparedAnswer) -> AsyncI
 
     started = time.perf_counter()
     async for chunk in runtime.chat_model.astream(prepared.messages):
+        usage = getattr(chunk, "usage_metadata", None)
+        if usage:
+            # Most providers report usage once, on one chunk, but some send running totals on
+            # several (Gemini's OpenAI-compatible endpoint), so keep the largest value seen
+            # instead of adding them up.
+            prepared.prompt_tokens = max(
+                prepared.prompt_tokens, int(usage.get("input_tokens") or 0)
+            )
+            prepared.completion_tokens = max(
+                prepared.completion_tokens, int(usage.get("output_tokens") or 0)
+            )
         text = _message_text(chunk.content)
         if text:
             yield text
