@@ -41,10 +41,17 @@ async function handleMessage(message, sender) {
   const endpoint = origin + PAGE_CHAT_PATH;
   const granted = await chrome.permissions.contains({ origins: [hostPattern(origin)] });
   if (!granted) return { endpoint: null, error: "Grant access to your API in settings." };
-  if (message.type === "page-chat-config") return { endpoint };
+  if (message.type === "page-chat-config") {
+    const { acknowledgedEndpoint } = await storage.get("acknowledgedEndpoint");
+    return { endpoint, acknowledged: acknowledgedEndpoint === endpoint };
+  }
 
   if (message.endpoint !== endpoint) {
     return { error: "The API destination changed. Reopen Page Chat to review it before sending." };
+  }
+  if (message.type === "page-chat-acknowledge") {
+    await storage.set({ acknowledgedEndpoint: endpoint });
+    return {};
   }
 
   const question = message.question?.trim();
@@ -87,7 +94,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     !sender.tab ||
     sender.frameId !== 0 ||
     !PAGE_URL.test(sender.url ?? "") ||
-    !["page-chat-config", "page-chat-options", "page-chat-send"].includes(message?.type)
+    !["page-chat-config", "page-chat-options", "page-chat-send", "page-chat-acknowledge"]
+      .includes(message?.type)
   ) {
     return false;
   }
