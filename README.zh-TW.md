@@ -44,6 +44,7 @@
 - [建立你的第一個 Agent](#建立你的第一個-agent)
 - [設定](#設定)
 - [嵌入 Agent](#嵌入-agent)
+- [Chrome 網頁問答擴充功能](#chrome-網頁問答擴充功能)
 - [疑難排解](#疑難排解)
 - [使用 SDK](#使用-sdk)
 - [API 參考](#api-參考)
@@ -806,8 +807,7 @@ LANDING_DASHBOARD_URL=https://app.example.com node apps/landing/build.mjs
 
 ## 嵌入 Agent
 
-[Chrome 網頁問答原型](apps/extension/README.md)可在 Chrome 載入未封裝的擴充功能，
-讓讀者透過自己的 EmbAId 服務，針對目前開啟的網頁提問。
+想針對不屬於你的網站提問，請改用 [Chrome 網頁問答擴充功能](#chrome-網頁問答擴充功能)。
 
 儀表板的「嵌入設定」頁會幫你產生這段程式碼：
 
@@ -839,6 +839,24 @@ widget 啟動時會從 `GET /v1/widget-config` 讀取外觀與建議問題，所
 - 用 **https** 提供 API。https 的網頁無法載入 http 的 script，也無法呼叫 http 的 API。
 - 以 API 的公開網址設定 `NEXT_PUBLIC_API_URL` 再建置儀表板，產生的程式碼才會指向它，而不是 `localhost`。
 - 把金鑰的允許網域設成你的網站。任何網站都能連到 widget 的端點，但限定網域的金鑰從其他地方使用時會回傳 `403`。
+
+---
+
+## Chrome 網頁問答擴充功能
+
+Widget 適合用在你自己擁有的網站。Chrome 網頁問答擴充功能則是另一種情況：你想針對正在閱讀、
+但無法修改的網頁提問，例如課程平台或別人的文件網站。它會在目前分頁加一個提問面板，
+把該頁面的畫面文字送到你自己的 EmbAId API。不會在網站上安裝任何東西，也只有你看得到這個面板。
+
+| | Widget | 網頁問答擴充功能 |
+| --- | --- | --- |
+| 由誰安裝 | 網站擁有者，加在網站的 HTML 裡 | 你自己，裝在你的 Chrome |
+| 回答依據 | 專案的知識庫 | 你目前開啟的頁面文字 |
+| 金鑰 | 可公開金鑰（`pub_…`） | 「允許來源」留空的沙盒金鑰（`sbx_…`） |
+| 誰看得到 | 網站的所有訪客 | 只有你 |
+
+這個擴充功能是未封裝的原型，不需要建置。請依照[安裝說明](apps/extension/README.zh-TW.md)
+（[English](apps/extension/README.md)）在 Chrome 載入，並連接到你的 API。
 
 ---
 

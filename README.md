@@ -47,6 +47,7 @@ responsibilities and [SECURITY.md](SECURITY.md) for private vulnerability report
 - [Your first agent](#your-first-agent)
 - [Configuration](#configuration)
 - [Embedding the widget](#embedding-the-widget)
+- [Chrome Page Chat extension](#chrome-page-chat-extension)
 - [Troubleshooting](#troubleshooting)
 - [Using the SDK](#using-the-sdk)
 - [API reference](#api-reference)
@@ -946,8 +947,8 @@ or `--forwarded-allow-ips`), otherwise every visitor shares the proxy's address 
 
 ## Embedding the widget
 
-The [Chrome Page Chat prototype](apps/extension/README.md) lets readers ask about the page
-they have open using their own EmbAId instance. It can be loaded unpacked.
+To ask about pages on sites you don't own, use the
+[Chrome Page Chat extension](#chrome-page-chat-extension) instead.
 
 The dashboard's **Embed** page generates this snippet for you:
 
@@ -983,6 +984,26 @@ dashboard test bot first. Then visit the published page and send a question to v
   generates points there instead of at `localhost`.
 - Set the key's allowed origins to your website. Any site can reach the widget's endpoints, and an
   origin-scoped key is rejected with `403` from anywhere else.
+
+---
+
+## Chrome Page Chat extension
+
+The widget is for websites you own. The Chrome Page Chat extension covers the other case: you want
+to ask about a page you are reading but cannot change, such as a course portal or someone else's
+documentation. It adds a question panel to the current tab and sends that page's readable text to
+your own EmbAId API. Nothing is installed on the website, and only you see the panel.
+
+| | Widget | Page Chat extension |
+| --- | --- | --- |
+| Installed by | The website owner, in the site's HTML | You, in your own Chrome |
+| Answers from | The project's knowledge base | The text of the page you have open |
+| Key | Publishable (`pub_…`) | Sandbox (`sbx_…`) with no allowed origins |
+| Who sees it | Every visitor to the site | Only you |
+
+The extension is an unpacked prototype with no build step. Follow the
+[install guide](apps/extension/README.md) ([繁體中文](apps/extension/README.zh-TW.md)) to load it
+in Chrome and connect it to your API.
 
 ---
 
