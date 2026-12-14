@@ -919,6 +919,7 @@ values live in `apps/api/src/config.py` and `apps/api/.env.example`.
 | `CONFIDENCE_THRESHOLD` | Global default for the refusal gate; overridable per project. |
 | `RERANK_ENABLED` | Cross-encoder reranking. Requires the `rerank` extra; skipped without it. |
 | `RERANK_MODEL` | Cross-encoder used for reranking (multilingual by default). |
+| `RERANK_MIN_SCORE` | `0` keeps every retrieved passage. Above `0`, reranked passages scoring below it are left out of the prompt and the citations, so an answer drawn from one page cites that page instead of the whole top-k. The best passage is always kept, so the confidence gate still decides whether to answer. Has no effect without reranking. |
 | `RERANK_PROVIDER` | `local` (the cross-encoder above), or `cohere` / `jina` for their hosted rerank APIs with `COHERE_API_KEY` / `JINA_API_KEY`. Hosted reranking needs no extra install, but sends each question's candidate passages to that service. |
 | `RERANK_API_MODEL` | Model for the hosted reranker; defaults to `rerank-v3.5` (Cohere) or `jina-reranker-v2-base-multilingual` (Jina). |
 | `CONTEXTUAL_EMBEDDING_ENABLED` | LLM-written locating sentence per chunk at index time: better retrieval, one model call per chunk. |
