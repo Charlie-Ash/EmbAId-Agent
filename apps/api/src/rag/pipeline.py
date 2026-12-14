@@ -12,7 +12,7 @@ from ..config import get_settings
 from ..db.models import FlaggedQuestion, Project
 from ..search.base import SearchBackend
 from .prompt import build_citations, build_messages, resolve_reply_locale
-from .rerank import rerank
+from .rerank import drop_weak_passages, rerank
 from .retriever import Retriever
 from .rewrite import rewrite_query
 from .text import normalize
@@ -141,7 +141,7 @@ async def prepare(
         model_name=settings.rerank_model,
         enabled=settings.rerank_enabled,
     )
-    chunks = chunks[: settings.retrieval_top_k]
+    chunks = drop_weak_passages(chunks[: settings.retrieval_top_k], settings.rerank_min_score)
 
     confidence = max((chunk.score for chunk in chunks), default=0.0)
     trace.confidence_score = confidence

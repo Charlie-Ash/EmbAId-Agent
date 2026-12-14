@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import ValidationInfo, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 1536
 
     rerank_enabled: bool = True
+    # Drop reranked passages scoring below this before prompting and citing; the best passage
+    # is always kept so the confidence gate still decides. 0 keeps every passage.
+    rerank_min_score: float = Field(default=0.0, ge=0.0, le=1.0)
     rerank_model: str = "BAAI/bge-reranker-v2-m3"
     # local: the cross-encoder above (needs the rerank extra); cohere / jina: hosted APIs
     rerank_provider: Literal["local", "cohere", "jina"] = "local"
