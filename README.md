@@ -702,6 +702,16 @@ only two things are required.
 These are the defaults for **new** projects. A project keeps the models it was created with; change
 them later under **Settings** in the dashboard.
 
+**Start both with one command.** From the repository root, run:
+
+```bash
+pnpm dev
+```
+
+This runs steps 3 and 4 together in one terminal, prefixes each line with `[api]` or
+`[dashboard]`, and stops both services on Ctrl+C or when either one exits. To run them in separate
+terminals instead, follow steps 3 and 4.
+
 **3. Start the API** (first terminal):
 
 ```bash
