@@ -740,6 +740,7 @@ async def test_chat_without_reported_usage_stores_zero_tokens(
     assert stored is not None
     assert (stored.prompt_tokens, stored.completion_tokens) == (0, 0)
 
+
 async def test_running_usage_totals_are_not_added_up(
     authed_client: AsyncClient, backend: FakeSearchBackend, stub_providers: FakeChatModel
 ) -> None:
@@ -752,4 +753,3 @@ async def test_running_usage_totals_are_not_added_up(
 
     assert stored is not None
     assert (stored.prompt_tokens, stored.completion_tokens) == (120, 30)
-
